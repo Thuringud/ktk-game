@@ -71,8 +71,9 @@ export function createPlayer(world, x, y, o) {
       if (P.dead) { P.deadT += dt; ctl.vx *= 0.9; ctl.update(dt, NULL_INPUT); fig.update(dt, ctl.anim); return; }
       P.inv = Math.max(0, P.inv - dt); P.atkCd = Math.max(0, P.atkCd - dt); P.throwCd = Math.max(0, P.throwCd - dt); P.dashCd = Math.max(0, P.dashCd - dt);
       if (P.ammo < THROW.ammo) { P.ammoT += dt; if (P.ammoT >= THROW.regen) { P.ammoT = 0; P.ammo++; } }
-      // сонливость от «Скучной лекции» замедляет бег
-      ctl.feel.RUN_MAX = P.slow > 0 ? 70 : 105; P.slow = Math.max(0, P.slow - dt);
+      // сонливость от «Скучной лекции»: урона нет, но бег вялый и прыжок ниже (35 px вместо 48):
+      // высокие шкафы под лекцией не взять, пока её не прогонишь
+      ctl.feel.RUN_MAX = P.slow > 0 ? 58 : 105; ctl.feel.JUMP_SPEED = P.slow > 0 ? 245 : 295; P.slow = Math.max(0, P.slow - dt);
       if (input.pressed('attack') && P.atkCd <= 0 && P.atkT <= 0) { P.atkT = ATTACK.time; P.hitIds.clear(); emit('swing', { x: P.x, y: P.y - 12 }); }
       if (input.pressed('throw') && P.throwCd <= 0 && P.ammo > 0) {
         P.ammo--; P.throwCd = THROW.cd; const f = ctl.anim.facing;
