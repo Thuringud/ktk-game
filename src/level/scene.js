@@ -3,7 +3,7 @@
 import {
   createPilot, createMoverWorld, createCamera, createLife, createLamp, createWind, createCollider, Z, font, SYM, FONT_TINY, FONT_BOLD, FONT_UI,
 } from '../../engine/pixelcore.js';
-import { W, H, TILE, DIFFICULTY } from '../config.js';
+import { W, H, TILE, DIFFICULTY, ECONOMY } from '../config.js';
 import { loadWorld } from './world.js';
 import { LEVEL_DEFS } from '../levels/index.js';
 import { createPlayer, THROW, CHEAT_MAX, HERO_RAMPS } from '../actors/hero.js';
@@ -135,7 +135,7 @@ export function levelScene(app, data) {
       e.dead = true;
       if (e.onDie) e.onDie(ctx);
       emit('enemy_die', { x: e.x, y: e.y - e.h / 2 });
-      if (!e.noScore && S.rnd() < 0.35) S.picks.push({ ch: 'o', x: e.x, y: e.y, got: false, t: 0, vy: -120 });
+      if (!e.noScore && S.rnd() < (e.type === 'sheet' ? ECONOMY.dropSmall : ECONOMY.drop)) S.picks.push({ ch: 'o', x: e.x, y: e.y, got: false, t: 0, vy: -120 });
     }
   }
 
@@ -252,14 +252,15 @@ export function levelScene(app, data) {
     S.leaving = true;
     const n = def.n;
     save.data.unlocked = Math.max(save.data.unlocked, Math.min(5, n + 1));
-    save.data.coins = (save.data.coins | 0) + S.coins;
+    const bonus = ECONOMY.sessionBonus + (S.zach ? ECONOMY.zachetkaBonus : 0);
+    save.data.coins = (save.data.coins | 0) + S.coins + bonus;
     if (S.zach) save.data.zachetki[def.id] = true;
     const prev = save.data.best[def.id];
     if (!prev || S.time < prev) save.data.best[def.id] = Math.round(S.time);
     if (n === 2) save.data.wallJump = true;
     save.data.current = n < 5 ? { level: `l${n + 1}`, checkpoint: null, coins: 0, hp: 0 } : null;
     save.save();
-    app.switchTo(n < 5 ? 'intermission' : 'ending', { level: def.id, coins: S.coins, time: S.time, zach: S.zach });
+    app.switchTo(n < 5 ? 'intermission' : 'ending', { level: def.id, coins: S.coins, bonus, time: S.time, zach: S.zach });
   }
 
   function toast(/** @type {string} */ s) { S.toast = s; S.toastT = 1.8; }

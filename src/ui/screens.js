@@ -1,7 +1,7 @@
 // @ts-check
 // Экраны вне уровня: главное меню, выбор этажа, настройки, клавиши, пауза, магазин, «Отчислен», концовка.
 import { createMenu, font, FONT_UI, FONT_BOLD, FONT_TINY, panel, SYM, makeIcon, drawIcon, scaleIcon } from '../../engine/pixelcore.js';
-import { W, H, LEVELS, DIFFICULTY } from '../config.js';
+import { W, H, LEVELS, DIFFICULTY, ECONOMY } from '../config.js';
 import { THEME, UI } from './theme.js';
 import { save, settings } from '../save.js';
 import { LEVEL_DEFS } from '../levels/index.js';
@@ -384,8 +384,8 @@ export const SCREENS = {
     const d = LEVEL_DEFS[data.level], nextId = LEVELS[d.n];
     const U = save.data.upgrades;
     const items = () => [
-      { id: 'hp', label: `Термос кофе: +1 нерв (${30 + U.hp * 20})`, disabled: U.hp >= 3 },
-      { id: 'ammo', label: `Тетрадь: +1 конспект (${25 + U.ammo * 15})`, disabled: U.ammo >= 2 },
+      { id: 'hp', label: `Термос кофе: +1 нерв (${ECONOMY.price.hp(U.hp)})`, disabled: U.hp >= 3 },
+      { id: 'ammo', label: `Тетрадь: +1 конспект (${ECONOMY.price.ammo(U.ammo)})`, disabled: U.ammo >= 2 },
       { id: 'next', label: 'На следующий этаж' },
       { id: 'menu', label: 'В главное меню' },
     ];
@@ -398,7 +398,7 @@ export const SCREENS = {
         const e = menuTick(app, m);
         if (!e || e.type !== 'select') return;
         if (e.id === 'hp' || e.id === 'ammo') {
-          const cost = e.id === 'hp' ? 30 + U.hp * 20 : 25 + U.ammo * 15;
+          const cost = e.id === 'hp' ? ECONOMY.price.hp(U.hp) : ECONOMY.price.ammo(U.ammo);
           if (save.data.coins >= cost) { save.data.coins -= cost; U[e.id]++; save.save(); msg = 'Куплено!'; app.audio.play('coin'); }
           else { msg = 'Не хватает стипендии'; app.audio.play('error', { gain: 0.5 }); }
           const idx = m.index; m.items.splice(0, m.items.length, ...items()); m.select(idx);
@@ -410,7 +410,7 @@ export const SCREENS = {
         ui.rect(0, 0, W, H, 0x0c1410, 1);
         title(ui, 'СЕССИЯ СДАНА', 12);
         font.draw(ui, `${d.floor}: ${d.title}`, W / 2, 26, { font: FONT_UI, color: UI.chalkDim, align: 'center' });
-        font.draw(ui, `Время ${fmtTime(data.time)}   Стипендия +${data.coins}   ${data.zach ? 'Зачётка найдена' : 'Зачётка не найдена'}`, W / 2, 40, { font: FONT_TINY, color: UI.chalk, align: 'center' });
+        font.draw(ui, `Время ${fmtTime(data.time)}   Монеты +${data.coins}   За сессию +${ECONOMY.sessionBonus}   ${data.zach ? `Зачётка +${ECONOMY.zachetkaBonus}` : 'Зачётки нет'}`, W / 2, 40, { font: FONT_TINY, color: UI.chalk, align: 'center' });
         // кофейный автомат
         ui.rect(20, 54, 64, 100, 0x6a1a1a, 1); ui.rect(24, 58, 56, 40, 0x1a2a3a, 1); ui.rect(28, 62, 48, 12, 0x3a8ab0, 1);
         font.draw(ui, 'КОФЕ', 52, 65, { font: FONT_TINY, color: 0xe8f8ff, align: 'center' });
