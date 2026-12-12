@@ -13,15 +13,47 @@
     image-rendering: pixelated; image-rendering: crisp-edges;
   }
   #err { position: fixed; left: 8px; bottom: 8px; color: #e66; font: 12px/1.4 monospace; white-space: pre-wrap; }
+  #nogl {
+    display: none; position: fixed; inset: 0; overflow: auto; padding: 24px; box-sizing: border-box;
+    background: #000; color: #ddd; font: 16px/1.5 system-ui, sans-serif;
+  }
+  #nogl > div { max-width: 560px; margin: 10vh auto 0; }
+  #nogl h1 { font-size: 22px; margin: 0 0 12px; color: #fff; }
+  #nogl ol { padding-left: 22px; }
+  #nogl li { margin: 6px 0; }
+  #nogl code { color: #fc6; }
+  #nogl small { color: #888; }
 </style>
 </head>
 <body>
 <canvas id="view" tabindex="0" aria-label="Кабинет 201"></canvas>
 <pre id="err"></pre>
+<div id="nogl" role="alert"><div>
+  <h1>Браузер не дал игре доступ к WebGL2</h1>
+  <p>Игра рисует картинку через видеокарту с помощью WebGL2. На этом устройстве браузер его не включил. Обычно это исправляется так:</p>
+  <ol>
+    <li>Включите аппаратное ускорение: в Chrome и Edge это «Настройки → Система → Использовать графическое ускорение», затем перезапустите браузер.</li>
+    <li>Обновите браузер. Подойдут свежие Chrome, Edge, Firefox или Safari 15 и новее.</li>
+    <li>Откройте <code>chrome://gpu</code> (в Edge <code>edge://gpu</code>) и найдите строку WebGL2. Если там «Disabled» или «Software only», обновите драйвер видеокарты.</li>
+    <li>Если перед этим игра работала, просто закройте браузер целиком и откройте снова.</li>
+    <li>На iPhone и iPad WebGL выключает режим блокировки (Lockdown Mode).</li>
+  </ol>
+  <p><small>На удалённом рабочем столе и в виртуальной машине WebGL2 часто недоступен совсем.</small></p>
+  <p><small id="nogl-detail"></small></p>
+</div></div>
 <script>
-  // WebGL2 missing or a startup error: say so on the page instead of a black screen.
-  addEventListener('error', (e) => { document.getElementById('err').textContent = String(e.message || e); });
-  addEventListener('unhandledrejection', (e) => { document.getElementById('err').textContent = String(e.reason && e.reason.stack || e.reason); });
+  // A startup error goes on the page instead of a black screen. The missing-WebGL2 one (engine/gfx/gl.js) is the
+  // only one a player can fix on their side, so it gets steps in Russian; the rest stay raw for the developers.
+  const showError = (text) => {
+    if (/WebGL2? is required/i.test(text)) {
+      document.getElementById('nogl').style.display = 'block';
+      document.getElementById('nogl-detail').textContent = 'Техническая причина: ' + text.split('\n')[0];
+    } else {
+      document.getElementById('err').textContent = text;
+    }
+  };
+  addEventListener('error', (e) => showError(String(e.message || e)));
+  addEventListener('unhandledrejection', (e) => showError(String(e.reason && e.reason.stack || e.reason)));
 </script>
 <script type="module" src="main.js"></script>
 </body>
