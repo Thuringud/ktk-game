@@ -11,6 +11,7 @@ import { ENEMIES, ENEMY_RAMPS, overlap, segHitsBox } from '../actors/enemies.js'
 import { BOSSES } from '../actors/bosses.js';
 import { save, settings } from '../save.js';
 import { UI } from '../ui/theme.js';
+import { drawCurator, CURATOR_LINES, CURATOR_TIME } from '../ui/curator.js';
 
 const ER = ENEMY_RAMPS, OUT = 0x14121a;
 /** запечённые уровни: повторный вход (смерть, «заново») не печёт заново */
@@ -57,7 +58,7 @@ export function levelScene(app, data) {
     if (!S || !e) return;
     if (type === 'enemy_hit' || type === 'boss_hit') puff(e.x, e.y, 6, ER.paper[3], 70);
     if (type === 'enemy_die') { puff(e.x, e.y, 12, ER.paper[2], 90, 160, 0.8); S.shake = Math.max(S.shake, 2); }
-    if (type === 'hero_hurt') { puff(e.x, e.y, 8, ER.red[2], 80); S.shake = Math.max(S.shake, 4); S.hitstop = 0.06; }
+    if (type === 'hero_hurt') { puff(e.x, e.y, 8, ER.red[2], 80); S.shake = Math.max(S.shake, 4); S.hitstop = 0.06; if (S.rnd() < 0.1) curator(); }
     if (type === 'land' && e.hard) puff(e.x, e.y, 6, 0x8a8278, 40, 100, 0.35);
     if (type === 'explode') { puff(e.x, e.y, 18, 0xffa040, 140, 120, 0.6); S.shake = Math.max(S.shake, 6); }
     if (type === 'pickup' || type === 'coin') puff(e.x, e.y, 5, ER.brass[3], 40, 0, 0.4);
@@ -107,6 +108,7 @@ export function levelScene(app, data) {
       boss: null, bossOn: false, bossDone: false, doneT: 0,
       shake: 0, flash: 0, hitstop: 0, time: 0, coins: cur && !data.fresh ? cur.coins | 0 : 0, zach: false,
       cpIndex: cp ? cp.i : -1, banner: 2.6, toast: '', toastT: 0,
+      curator: { t: -1, side: 1, line: '', cd: 0, n: 0, forced: !!app.param('curator', false) },
     };
     parts = [];
   }
@@ -143,6 +145,10 @@ export function levelScene(app, data) {
     const { hero, world, life } = S;
     S.time += dt;
     S.banner = Math.max(0, S.banner - dt); S.toastT = Math.max(0, S.toastT - dt);
+    const C = S.curator;
+    C.cd = Math.max(0, C.cd - dt);
+    if (C.t >= 0) { C.t += dt; if (C.t > CURATOR_TIME) C.t = -1; }
+    if (C.forced && S.time > 0.5) { C.forced = false; curator(true); }
     world.update(dt);
     let input = app.input;
     if (S.demo) {
@@ -154,10 +160,11 @@ export function levelScene(app, data) {
     // кнопки на полу
     if (map.rectKind ? false : touchesKind(map, grid, hb, 6)) hero.hurt(diff.dmg, -hero.facing);
     // упал в яму
-    if (hero.y > grid.pxH + 20 && !hero.dead) { hero.hp = Math.max(0, hero.hp - 1); emit('hero_hurt', { x: hero.x, y: grid.pxH }); if (hero.hp <= 0) { hero.dead = true; hero.deadT = 0; } else respawnNear(); }
+    if (hero.y > grid.pxH + 20 && !hero.dead) { curator(true); hero.hp = Math.max(0, hero.hp - 1); emit('hero_hurt', { x: hero.x, y: grid.pxH }); if (hero.hp <= 0) { hero.dead = true; hero.deadT = 0; } else respawnNear(); }
     // шпаргалка
     if (app.input.pressed('cheat') && hero.cheat >= CHEAT_MAX && !hero.dead) {
       hero.cheat = 0; emit('cheat', { x: hero.x, y: hero.y });
+      curator(true);   // поймали со шпаргалкой
       for (const e of S.enemies) if (Math.abs(e.x - (cam.x + W / 2)) < W / 2 + 20) damageEnemy(e, 3, Math.sign(e.x - hero.x) || 1);
       if (S.boss && S.bossOn && !S.boss.dead) S.boss.damage(4, ctx);
     }
@@ -264,6 +271,20 @@ export function levelScene(app, data) {
   }
 
   function toast(/** @type {string} */ s) { S.toast = s; S.toastT = 1.8; }
+
+  /** Куратор выглядывает из угла. sure — за дело (шпаргалка, яма), иначе только если пауза прошла. */
+  function curator(sure = false) {
+    const C = S.curator;
+    if (C.t >= 0 || C.cd > 0 || S.hero.dead || S.bossDone) return;
+    if (!sure && C.n === 0 && S.time < 5) return;
+    C.t = 0; C.cd = 15; C.n++;
+    C.side = S.hero.x - cam.x < W / 2 ? 1 : -1;   // из угла подальше от студента, чтобы не закрыть его
+    C.line = CURATOR_LINES[C.n === 1 ? 0 : Math.floor(S.rnd() * CURATOR_LINES.length)];
+    // окрик: три коротких ноты вниз, как возмущённое «Так-так-так!»
+    const A = app.audio;
+    if (A.note) { A.note('lead', 76, { gain: 0.5, delay: 0 }); A.note('lead', 72, { gain: 0.5, delay: 0.09 }); A.note('lead', 67, { gain: 0.55, delay: 0.18, len: 0.3 }); }
+    A.play('error', { gain: 0.35, pitch: 0.7 });
+  }
 
   return {
     camera: cam,
@@ -425,6 +446,7 @@ export function levelScene(app, data) {
         font.draw(ui, B.say, bx + 5, by + 3, { font: FONT_UI, color: 0x1a1418, maxWidth: tw - 8 });
       }
     }
+    drawCurator(ui, S.curator, W, H);
     if (S.toastT > 0) font.draw(ui, S.toast, W / 2, 40, { font: FONT_UI, color: 0xfff4dc, align: 'center', shadow: 0, alpha: Math.min(1, S.toastT * 2) });
     if (S.bossDone) {
       const a = Math.min(1, S.doneT);

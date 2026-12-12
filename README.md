@@ -51,6 +51,6 @@ npx serve .            # или python3 -m http.server
 
 ## Отладка
 
-- `?level=l3` — сразу на этаж, `?x=900` — поставить героя в точку, `?god=1` — бессмертие, `?demo=1` — автопилот проходит этаж.
+- `?level=l3` — сразу на этаж, `?x=900` — поставить героя в точку, `?god=1` — бессмертие, `?demo=1` — автопилот проходит этаж, `?curator=1` — куратор выглянет через полсекунды.
 - Без браузера: `node ~/.claude/skills/pixelcore/scripts/node-run.mjs main.js --params "level=l1&demo=1" --ticks 3000 --until "s.done"`.
 - Сборка в один файл: `node ~/.claude/skills/pixelcore/scripts/build-single.mjs index.html --out out/kabinet201.html`.
