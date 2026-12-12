@@ -398,10 +398,20 @@ export function levelScene(app, data) {
       ui.rect(sx - tw / 2, sy - 2, tw, 12, 0x0a1a12, 0.85);
       font.draw(ui, m.opt, sx, sy, { font: FONT_UI, color: 0xe8f0d8, align: 'center' });
     }
-    // «бла-бла» над лекциями
+    // «бла-бла» внутри облака лекции и «Z», которые от неё поднимаются
+    const words = ['БЛА', 'БЛА', 'БЛА', '...'];
     for (const e of S.enemies) if (e.label) {
-      const sx = Math.round(e.x - cam.x), sy = Math.round(e.y - cam.y) - 26 - (Math.floor(S.time * 2) % 2);
-      font.draw(ui, Math.floor(S.time * 1.5 + e.id) % 2 ? 'бла' : 'бла-бла', sx, sy, { font: FONT_TINY, color: 0xc8c0e0, align: 'center', alpha: 0.85 });
+      const sx = Math.round(e.x - cam.x), sy = Math.round(e.y - cam.y);
+      font.draw(ui, words[Math.floor(S.time * 2.5 + e.id) % words.length], sx, sy - 14, { font: FONT_UI, color: 0x3a3050, align: 'center' });
+      for (let k = 0; k < 3; k++) {
+        const ph = (S.time * 0.7 + k / 3 + e.id * 0.17) % 1;
+        font.draw(ui, k === 1 ? 'Z' : 'z', sx + 12 + Math.round(ph * 6), sy - 22 - Math.round(ph * 18), { font: FONT_UI, color: 0xc8c0e0, alpha: 1 - ph, shadow: 0x1a1428 });
+      }
+    }
+    // студента клонит в сон: «Z» над головой, пока он в зоне лекции
+    if (h.slow > 0 && !h.dead) {
+      const ph = (S.time * 0.9) % 1;
+      font.draw(ui, 'z', Math.round(h.x - cam.x) - 14 - Math.round(ph * 4), Math.round(h.y - cam.y) - 30 - Math.round(ph * 10), { font: FONT_UI, color: 0xc8c0e0, alpha: 1 - ph * 0.7, shadow: 0x1a1428 });
     }
     // босс
     if (S.boss && (S.bossOn || S.bossDone)) {

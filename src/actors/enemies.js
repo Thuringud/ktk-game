@@ -134,9 +134,10 @@ export const ENEMIES = {
     });
     return e;
   },
-  // Скучная лекция: облако «бла-бла» плывёт к студенту; рядом с ним клонит в сон
+  // Скучная лекция: облако реплики «бла-бла» из комикса плывёт к студенту; рядом с ним клонит в сон.
+  // Слово внутри и «Z» рисует HUD (src/level/scene.js): текст должен читаться точным цветом, без света.
   l(x, y) {
-    const e = Object.assign(base('l', x, y - 30, 22, 14, 3), {
+    const e = Object.assign(base('l', x, y - 30, 28, 18, 3), {
       y0: y - 30, aura: 46, score: 20, contact: 1,
       update(/** @type {number} */ dt, /** @type {Ctx} */ c) {
         e.t += dt;
@@ -144,22 +145,25 @@ export const ENEMIES = {
         if (Math.abs(dx) < 220) { e.x += Math.sign(dx) * 20 * dt; e.y0 += Math.sign(dy) * 8 * dt; }
         e.y = e.y0 + Math.round(Math.sin(e.t * 2) * 3);
         e.dir = Math.sign(dx) || 1;
-        const d = Math.hypot(dx, c.hero.y - 12 - (e.y - 7));
+        const d = Math.hypot(dx, c.hero.y - 12 - (e.y - 9));
         if (d < e.aura) c.hero.slow = 0.3;
       },
       draw(/** @type {any} */ r) {
-        const b = r.batch, x0 = Math.round(e.x), y0 = Math.round(e.y);
-        style(b, 'round');
-        b.circle(x0 - 6, y0 - 6, 6, R.cloud[2]); b.circle(x0 + 5, y0 - 7, 7, R.cloud[2]); b.circle(x0, y0 - 11, 6, R.cloud[3]);
-        b.style({ outline: null, shade: 'flat' });
-        b.rect(x0 - 4, y0 - 8, 2, 1, OUT); b.rect(x0 + 3, y0 - 8, 2, 1, OUT);   // сонные глаза
-        b.rect(x0 - 1, y0 - 4, 3, 1, R.cloud[0]);
-        // аура сонливости: тусклое кольцо
+        const b = r.batch, x0 = Math.round(e.x), y0 = Math.round(e.y), f = e.dir;
+        // облако: контур, белое поле со скруглёнными углами, хвостик к студенту
+        b.style({ z: Z.ACTOR, occ: 0, emis: 0, outline: null, shade: 'flat' });
+        b.rect(x0 - 14, y0 - 17, 28, 14, OUT);
+        b.rect(x0 - 13, y0 - 16, 26, 12, R.paper[3]);
+        for (const [cx, cy] of [[-14, -17], [13, -17], [-14, -4], [13, -4]]) b.rect(x0 + cx, y0 + cy, 1, 1, R.cloud[1]);
+        const tx = x0 + f * 6;
+        b.tri(tx - 3, y0 - 4, tx + 3, y0 - 4, tx + f * 7, y0 + 2, OUT);
+        b.tri(tx - 2, y0 - 5, tx + 2, y0 - 5, tx + f * 5, y0 + 0, R.paper[3]);
+        // аура сонливости: тусклое кольцо — граница, где герой замедляется
         r.fx.style({ blend: 'alpha', z: 0.5 });
-        r.fx.ring(x0, y0 - 7, e.aura, 1, 0x8a82a0, 0.18);
+        r.fx.ring(x0, y0 - 9, e.aura, 1, 0x8a82a0, 0.2);
         r.fx.style({ z: 0 });
       },
-      label: 'бла-бла',
+      label: true,
     });
     return e;
   },
