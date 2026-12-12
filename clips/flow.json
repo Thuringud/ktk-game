@@ -1,0 +1,13 @@
+[
+ { "at": 20, "tap": "confirm" },
+ { "at": 90, "tap": "confirm" },
+ { "at": 100, "tap": "confirm" },
+ { "at": 200, "hold": "right" },
+ { "at": 300, "tap": "attack" },
+ { "at": 320, "tap": "throw" },
+ { "at": 360, "release": "right" },
+ { "at": 380, "tap": "pause" },
+ { "at": 420, "tap": "down" },
+ { "at": 430, "tap": "down" },
+ { "at": 440, "tap": "confirm" }
+]
